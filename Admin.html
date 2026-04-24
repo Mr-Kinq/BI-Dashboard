@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="main">
+    <h1>Admin Panel</h1>
+
+    <h3>Users</h3>
+    <ul id="users"></ul>
+
+    <h3>User Logs</h3>
+    <ul id="logs"></ul>
+</div>
+
+<script>
+
+    const role = localStorage.getItem("role");
+
+if(!role){
+    alert("Please login first");
+    window.location.href = "login.html";
+}
+
+if(role !== "admin"){
+    alert("Access denied: Admins only");
+    window.location.href = "dashboard.html";
+}
+
+// LOAD USERS
+fetch('http://127.0.0.1:5000/users')
+.then(res => res.json())
+.then(data => {
+    data.forEach(user => {
+        document.getElementById("users").innerHTML +=
+            `<li>${user.username}</li>`;
+    });
+});
+
+
+// LOAD LOGS
+fetch('http://127.0.0.1:5000/logs')
+.then(res => res.json())
+.then(data => {
+    data.forEach(log => {
+        document.getElementById("logs").innerHTML +=
+            `<li>User ${log.user_id} logged in at ${log.login_time}</li>`;
+    });
+});
+
+</script>
+
+<script src="global.js"></script>
+<script>
+applyTheme();
+requireLogin();
+</script>
+
+</body>
+</html>
