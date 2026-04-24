@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics</title>
+</head>
+<body>
+    <h2>Analytics</h2>
+
+<canvas id="trendChart"></canvas>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+fetch('http://127.0.0.1:5000/data')
+.then(res => res.json())
+.then(data => {
+
+    if(!data || data.length === 0){
+        alert("No data found");
+        return;
+    }
+
+    const cycle = data.map(row => {
+        return (new Date(row.end_time) - new Date(row.start_time)) / 60000;
+    });
+
+    new Chart(document.getElementById('trendChart'), {
+        type: 'line',
+        data: {
+            labels: cycle.map((_,i)=>"Task "+(i+1)),
+            datasets: [{
+                label: "Cycle Time Trend",
+                data: cycle,
+                borderWidth: 3
+            }]
+        }
+    });
+
+})
+.catch(err => console.error("ANALYTICS ERROR:", err));
+
+</script>    
+
+<script src="global.js"></script>
+<script>
+applyTheme();
+requireLogin();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>PNM Jewelry Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+<!--AI Prediction-->
+<div class="card">
+    <h3>AI Prediction</h3>
+    <h4> Next Cycle Time</h4>
+    <p id="prediction" class="blue">--</p>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+<button onclick="toggleSidebar()">☰</button>
+    <h2>BI Dashboard</h2>
+    <a href="admin.html">👨‍💼 Admin</a>
+    <a href="#">📊 Overview</a>
+    <a href="Analytics.html">📈 Analytics</a>
+    <a href="Settings.html">⚙️ Settings</a>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+    <div class="header">
+        <h1>PMN Jewelry Dashboard</h1>
+        <button class="logout" onclick="logout()">Logout</button>
+        <button onclick="downloadPDF()">Export PDF</button>
+
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="cards">
+        <div class="card">
+            <h3>Cycle Time</h3>
+            <p id="cycle" class="blue">--</p>
+        </div>
+
+        <div class="card">
+            <h3>Error Rate</h3>
+            <p id="error" class="red">--</p>
+        </div>
+
+        <div class="card">
+            <h3>Resource Utilization</h3>
+            <p id="resource" class="green">--</p>
+        </div>
+    </div>
+
+    <!-- CHART -->
+    <canvas id="chart"></canvas>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<script>
+    
+// 🔒 PROTECT PAGE
+if(!localStorage.getItem("user_id")){
+    window.location.href = "login.html";
+}
+
+    function downloadPDF(){
+    const element = document.body;
+
+    html2pdf().from(element).save("dashboard.pdf");
+}
+
+function downloadPDF(){
+    const element = document.querySelector(".main");
+
+    html2pdf().from(element).save("BI_Dashboard_Report.pdf");
+}
+
+function toggleSidebar(){
+    document.querySelector(".sidebar").classList.toggle("collapsed");
+    document.querySelector(".main").classList.toggle("collapsed");
+}
+
+// 📊 LOAD KPIs
+function loadDashboard(){
+
+    fetch('http://127.0.0.1:5000/kpis')
+    .then(res => res.json())
+    .then(data => {
+
+       document.getElementById("cycle").innerText = data.cycle + " mins";
+        document.getElementById("error").innerText = data.error + " %";
+        document.getElementById("resource").innerText = data.resource + " %";
+
+        loadChart(data); // 👈 only after success
+    })
+    .catch(err => console.error("KPI ERROR:", err));
+
+    fetch('http://127.0.0.1:5000/predict')
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("prediction").innerText =
+            data.prediction + " mins";
+    })
+    .catch(err => console.error("PREDICT ERROR:", err));
+}
+
+let chart;
+
+function loadChart(data){
+    const ctx = document.getElementById('chart');
+
+    if(chart){
+        chart.destroy(); // 🔥 important
+    }
+
+    chart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Cycle', 'Error', 'Resource'],
+            datasets: [{
+                label: 'KPIs',
+                data: [data.cycle, data.error, data.resource]
+            }]
+        }
+    });
+}
+
+loadDashboard();
+setInterval(loadDashboard, getRefreshTime());
+
+    // 🔥 ALERTS
+    if(data.error > 10){
+    document.getElementById("error").style.color = "red";
+}
+
+
+// 🚪 LOGOUT
+function logout(){
+    localStorage.removeItem("user_id");
+    window.location.href = "login.html";
+}
+
+function loadData(){
+    fetch('http://127.0.0.1:5000/kpis')
+    .then(res => res.json())
+    .then(data => {
+        document.getElementById("cycle").innerText = data.cycle + " mins";
+        document.getElementById("error").innerText = data.error + " %";
+        document.getElementById("resource").innerText = data.resource + " %";
+    });
+}
+
+// run immediately
+loadData();
+
+setInterval(loadData, getRefreshTime());
+
+</script>
+
+<script src="global.js"></script>
+<script>
+applyTheme();
+requireLogin();
+</script>
+
+</body>
+</html>
